@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영상검사 기록 탐색기</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe3ee;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --secondary-bg: #eef2f7;
+      --secondary-hover: #e2e8f0;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --radius: 12px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .error-banner strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1rem;
+    }
+
+    .filter-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .field select {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background-color: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .checkbox-field {
+      justify-content: flex-end;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: #f8fafc;
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .checkbox-label input[type="checkbox"]:disabled {
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+
+    .btn-secondary {
+      background-color: var(--secondary-bg);
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--secondary-hover);
+    }
+
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    .counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background-color: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .count-pill.total {
+      background-color: #f1f5f9;
+      color: #334155;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.93rem;
+    }
+
+    thead th {
+      background-color: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #eef2f6;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fbff;
+    }
+
+    th.num,
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      background-color: #f1f5f9;
+      color: #334155;
+    }
+
+    .status-waiting {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-progress {
+      background-color: #dbeafe;
+      color: #1e40af;
+    }
+
+    .status-done {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background-color: #f8fafc;
+    }
+
+    @media (max-width: 820px) {
+      .filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .checkbox-label {
+        width: 100%;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        padding: 16px 12px 32px;
+      }
+
+      header h1 {
+        font-size: 1.4rem;
+      }
+
+      .filter-form {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      thead th,
+      tbody td {
+        padding: 10px 10px;
+        font-size: 0.88rem;
+      }
+    }
+  </style>
+  <script src="./data.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>영상검사 기록 탐색기</h1>
+      <p>방사선과 실습용 영상검사 데이터를 검사종류와 처리상태별로 조회합니다.</p>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert">
+      <strong>data.js 파일을 불러오지 못했습니다.</strong>
+      <span>index.html과 같은 폴더에 <code>data.js</code> 파일이 있는지 파일 이름과 위치를 확인해 주세요.</span>
+    </div>
+
+    <section class="card" aria-label="조회 조건">
+      <form id="filterForm" class="filter-form">
+        <div class="field">
+          <label for="examTypeSelect">검사종류</label>
+          <select id="examTypeSelect" name="검사종류">
+            <option value="전체">전체</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="statusSelect">처리상태</label>
+          <select id="statusSelect" name="처리상태">
+            <option value="전체">전체</option>
+          </select>
+        </div>
+
+        <div class="field checkbox-field">
+          <label class="checkbox-label" for="minDurationCheck">
+            <input type="checkbox" id="minDurationCheck" />
+            <span>30분 이상만 보기</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="searchBtn" class="btn-primary">조회하기</button>
+          <button type="button" id="resetBtn" class="btn-secondary">초기화</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-label="조회 결과">
+      <div class="summary-bar">
+        <div class="counts">
+          <span class="count-pill">조회 건수: <span id="filteredCount">0</span>건</span>
+          <span class="count-pill total">전체 건수: <span id="totalCount">0</span>건</span>
+        </div>
+      </div>
+
+      <div id="tableWrap" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>검사ID</th>
+              <th>검사실</th>
+              <th>검사종류</th>
+              <th>촬영부위</th>
+              <th>처리상태</th>
+              <th class="num">소요시간_분</th>
+            </tr>
+          </thead>
+          <tbody id="recordTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="empty-state" role="status">
+        조건에 맞는 검사기록이 없습니다
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const ALL_VALUE = "전체";
+      const MIN_DURATION = 30;
+      const COLUMNS = ["검사ID", "검사실", "검사종류", "촬영부위", "처리상태", "소요시간_분"];
+
+      const errorBanner = document.getElementById("errorBanner");
+      const filterForm = document.getElementById("filterForm");
+      const examTypeSelect = document.getElementById("examTypeSelect");
+      const statusSelect = document.getElementById("statusSelect");
+      const minDurationCheck = document.getElementById("minDurationCheck");
+      const searchBtn = document.getElementById("searchBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const filteredCountEl = document.getElementById("filteredCount");
+      const totalCountEl = document.getElementById("totalCount");
+      const tableWrap = document.getElementById("tableWrap");
+      const recordTableBody = document.getElementById("recordTableBody");
+      const emptyState = document.getElementById("emptyState");
+
+      function normalizeText(value) {
+        if (value === null || value === undefined) return "";
+        return String(value).normalize("NFC").trim();
+      }
+
+      function populateSelect(selectEl, records, fieldName) {
+        const uniqueValues = Array.from(
+          new Set(
+            records
+              .map((row) => normalizeText(row[fieldName]))
+              .filter((val) => val !== "")
+          )
+        ).sort((a, b) => a.localeCompare(b, "ko"));
+
+        selectEl.innerHTML = "";
+
+        const allOption = document.createElement("option");
+        allOption.value = ALL_VALUE;
+        allOption.textContent = ALL_VALUE;
+        selectEl.appendChild(allOption);
+
+        uniqueValues.forEach((val) => {
+          const option = document.createElement("option");
+          option.value = val;
+          option.textContent = val;
+          selectEl.appendChild(option);
+        });
+
+        selectEl.value = ALL_VALUE;
+      }
+
+      function createStatusBadge(statusText) {
+        const badge = document.createElement("span");
+        badge.className = "status-badge";
+        if (statusText.includes("대기")) {
+          badge.classList.add("status-waiting");
+        } else if (statusText.includes("진행")) {
+          badge.classList.add("status-progress");
+        } else if (statusText.includes("완료")) {
+          badge.classList.add("status-done");
+        }
+        badge.textContent = statusText || "-";
+        return badge;
+      }
+
+      function renderTable(records, totalCount) {
+        filteredCountEl.textContent = String(records.length);
+        totalCountEl.textContent = String(totalCount);
+        recordTableBody.innerHTML = "";
+
+        if (records.length === 0) {
+          tableWrap.style.display = "none";
+          emptyState.style.display = "block";
+          return;
+        }
+
+        tableWrap.style.display = "block";
+        emptyState.style.display = "none";
+
+        const fragment = document.createDocumentFragment();
+
+        records.forEach((record) => {
+          const tr = document.createElement("tr");
+
+          COLUMNS.forEach((col) => {
+            const td = document.createElement("td");
+            const rawVal = record[col];
+
+            if (col === "소요시간_분") {
+              td.className = "num";
+              td.textContent =
+                rawVal === null || rawVal === undefined || rawVal === ""
+                  ? "-"
+                  : String(rawVal);
+            } else if (col === "처리상태") {
+              td.appendChild(createStatusBadge(normalizeText(rawVal)));
+            } else {
+              td.textContent = normalizeText(rawVal) || "-";
+            }
+
+            tr.appendChild(td);
+          });
+
+          fragment.appendChild(tr);
+        });
+
+        recordTableBody.appendChild(fragment);
+      }
+
+      function filterRecords(allRecords) {
+        const selectedType = normalizeText(examTypeSelect.value);
+        const selectedStatus = normalizeText(statusSelect.value);
+        const onlyOverMinDuration = minDurationCheck.checked;
+
+        return allRecords.filter((record) => {
+          const recordType = normalizeText(record["검사종류"]);
+          const recordStatus = normalizeText(record["처리상태"]);
+
+          const typeMatches =
+            selectedType === ALL_VALUE || recordType === selectedType;
+
+          const statusMatches =
+            selectedStatus === ALL_VALUE || recordStatus === selectedStatus;
+
+          const rawDuration = record["소요시간_분"];
+          const duration =
+            rawDuration === null || rawDuration === undefined || rawDuration === ""
+              ? NaN
+              : Number(rawDuration);
+          const durationMatches =
+            !onlyOverMinDuration || (!Number.isNaN(duration) && duration >= MIN_DURATION);
+
+          // 선택된 모든 조건을 동시에 만족하는 행만 반환 (AND 조건)
+          return typeMatches && statusMatches && durationMatches;
+        });
+      }
+
+      function setControlsDisabled(disabled) {
+        examTypeSelect.disabled = disabled;
+        statusSelect.disabled = disabled;
+        minDurationCheck.disabled = disabled;
+        searchBtn.disabled = disabled;
+        resetBtn.disabled = disabled;
+      }
+
+      if (!Array.isArray(window.examRecords)) {
+        errorBanner.style.display = "block";
+        setControlsDisabled(true);
+        tableWrap.style.display = "none";
+        emptyState.style.display = "none";
+        filteredCountEl.textContent = "0";
+        totalCountEl.textContent = "0";
+        return;
+      }
+
+      const allRecords = window.examRecords;
+
+      populateSelect(examTypeSelect, allRecords, "검사종류");
+      populateSelect(statusSelect, allRecords, "처리상태");
+      renderTable(allRecords, allRecords.length);
+
+      filterForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const filtered = filterRecords(allRecords);
+        renderTable(filtered, allRecords.length);
+      });
+
+      resetBtn.addEventListener("click", function () {
+        examTypeSelect.value = ALL_VALUE;
+        statusSelect.value = ALL_VALUE;
+        minDurationCheck.checked = false;
+        renderTable(allRecords, allRecords.length);
+      });
+    })();
+  </script>
+</body>
+</html>
